@@ -1,0 +1,40 @@
+/* Pin */
+.pin { position: relative; width: 64px; height: 70px; cursor: pointer; }
+.ring { position: absolute; left: 0; top: -4px; width: 64px; height: 64px; transform: rotate(-60deg); }
+.ring circle { fill: none; stroke: #fff; stroke-width: 4; stroke-dasharray: 120 56; stroke-linecap: round; }
+.active .ring { animation: spin 3s linear infinite; }
+@keyframes spin { to { transform: rotate(300deg); } }
+.drop { position: absolute; left: 13px; top: 6px; width: 38px; height: 48px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
+.drop path { fill: #1b1d36; stroke: #2b2f52; stroke-width: 1.5; }
+.draft .drop path { fill: #fff; stroke: var(--pink); }
+.icon { position: absolute; left: 23px; top: 13px; color: var(--pink); }
+.heart { position: absolute; right: 8px; top: 2px; color: var(--pink); filter: drop-shadow(0 0 1px #fff); }
+.distance {
+  position: absolute; left: 50%; top: 58px; transform: translateX(-50%); white-space: nowrap;
+  font: 800 .95rem var(--display); color: #fff; text-shadow: 0 0 3px #1b1d36, 0 1px 2px #1b1d36, 0 0 6px #1b1d36;
+}
+
+/* Card */
+.card {
+  position: relative; width: min(300px, calc(100vw - 120px)); padding: 12px 14px 14px;
+  background: rgba(31, 34, 66, .95); border-top: 4px solid var(--pink); color: #eef0f8;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35); cursor: pointer; animation: pop .25s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateX(-8px); } }
+.newTag {
+  position: absolute; right: 12px; top: -4px; padding: 1px 8px; background: var(--pink); color: var(--bg);
+  font: 800 .8rem var(--display); letter-spacing: .06em; text-transform: uppercase;
+}
+.head { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.initial {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+  background: #f2a6cb; color: var(--bg); font: 800 1.15rem var(--display);
+}
+.title { margin: 0; font: 800 1.35rem/1.05 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.reward { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .95rem; }
+.hearts { display: inline-flex; align-items: center; gap: 1px; color: var(--pink); font-weight: 700; }
+.details { margin: 4px 0 0; font-size: .95rem; }
+.place {
+  display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .15); color: #b9bdd6; font-size: .85rem;
+}

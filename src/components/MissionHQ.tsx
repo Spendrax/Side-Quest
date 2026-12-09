@@ -11,6 +11,7 @@ import { usePush } from "../hooks/usePush";
 import { supabase } from "../lib/supabase";
 import { notifyCrew } from "../lib/notify";
 import { toast } from "../lib/toast";
+import { markSeen, readSeen } from "../lib/seenMissions";
 import type { Crew, Profile } from "../lib/types";
 import styles from "./MissionHQ.module.css";
 
@@ -19,6 +20,8 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
   const [view, setView] = useState<"list" | "new">("list");
   const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null);
   const [sending, setSending] = useState(false);
+  const [newIds, setNewIds] = useState<Set<number>>(() => new Set());
+  const [spotlight, setSpotlight] = useState<string | null>(null);
 
   const { missions, error } = useMissions(crew.id);
   const draft = useMissionDraft();
@@ -32,26 +35,68 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
     if (location.error) toast.error(location.error);
   }, [location.error]);
 
+  // Missions from the crew that this phone hasn't seen yet: tag them NEW QUEST and fly to the first one.
+  useEffect(() => {
+    if (!missions) return;
+    const seen = readSeen();
+    const fresh = missions.reduce<number[]>(
+      (acc, m) => (m.status === "open" && m.created_by !== me.id && !seen.has(m.id) ? [...acc, m.id] : acc),
+      [],
+    );
+    if (fresh.length === 0) return;
+    markSeen(fresh);
+    setNewIds((prev) => new Set([...prev, ...fresh]));
+    const first = missions.find((m) => m.id === fresh[0])!;
+    const pinned = first.objectives.find((o) => o.lat !== null && o.lng !== null && !o.done);
+    if (pinned) setSpotlight(`o${pinned.id}`);
+    else toast("New quest", first.name);
+  }, [missions, me.id]);
+
   const pins = useMemo<MapPin[]>(() => {
     if (view === "new") {
       return draft.objectives.reduce<MapPin[]>(
-        (acc, o, i) =>
+        (acc, o) =>
           o.lat !== null && o.lng !== null
-            ? [...acc, { id: `d${o.key}`, lat: o.lat, lng: o.lng, label: o.title || o.place_label, number: i + 1, tone: "draft" }]
+            ? [
+                ...acc,
+                {
+                  id: `d${o.key}`,
+                  lat: o.lat,
+                  lng: o.lng,
+                  type: o.type,
+                  reward: o.reward,
+                  title: o.title || "New objective",
+                  details: o.details || null,
+                  place: o.place_label || null,
+                  fromName: me.display_name,
+                  isNew: false,
+                  draft: true,
+                },
+              ]
             : acc,
         [],
       );
     }
     return (missions ?? []).reduce<MapPin[]>((acc, m) => {
       if (m.status !== "open") return acc;
-      m.objectives.forEach((o, i) => {
-        if (o.lat !== null && o.lng !== null && !o.done) {
-          acc.push({ id: `o${o.id}`, lat: o.lat, lng: o.lng, label: `${m.name}: ${o.title}`, number: i + 1, tone: "open" });
-        }
+      m.objectives.forEach((o) => {
+        if (o.lat === null || o.lng === null || o.done) return;
+        acc.push({
+          id: `o${o.id}`,
+          lat: o.lat,
+          lng: o.lng,
+          type: o.type,
+          reward: o.reward,
+          title: o.title,
+          details: o.details,
+          place: o.place_label,
+          fromName: names[m.created_by] ?? "Your crew",
+          isNew: newIds.has(m.id),
+        });
       });
       return acc;
     }, []);
-  }, [view, draft.objectives, missions]);
+  }, [view, draft.objectives, missions, names, me.display_name, newIds]);
 
   const blips = useMemo<MapBlip[]>(() => {
     const others = crewBlips.reduce<MapBlip[]>(
@@ -104,7 +149,9 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
         <MissionMap
           pins={pins}
           blips={blips}
+          me={location.me}
           focus={focus}
+          spotlight={view === "list" ? spotlight : null}
           onTap={view === "new" ? draft.dropPin : undefined}
           hint={view === "new" ? `Tap map to drop pin ${draft.active + 1}` : undefined}
         />

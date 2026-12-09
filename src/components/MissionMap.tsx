@@ -1,98 +1,156 @@
-import { useEffect, useRef } from "react";
-import L from "leaflet";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import * as maplibregl from "maplibre-gl";
 import { LocateFixed } from "lucide-react";
+import { MAP_STYLE_URL, applyGtaColors } from "../lib/gtaMapStyle";
+import type { ObjectiveType } from "../lib/types";
+import { MapPinIcon, QuestCard } from "./QuestCard";
 import styles from "./MissionMap.module.css";
 
-export type MapPin = { id: string; lat: number; lng: number; label: string; number: number; tone: "open" | "draft" };
+export type MapPin = {
+  id: string;
+  lat: number;
+  lng: number;
+  type: ObjectiveType;
+  reward: number;
+  title: string;
+  details: string | null;
+  place: string | null;
+  fromName: string;
+  isNew: boolean;
+  draft?: boolean;
+};
 export type MapBlip = { id: string; name: string; lat: number; lng: number; isMe: boolean };
+type Point = { lat: number; lng: number };
 
 type Props = {
   pins: MapPin[];
   blips: MapBlip[];
-  // When set, tapping the map calls it (used to drop a pin while making a mission).
-  onTap?: (point: { lat: number; lng: number }) => void;
+  me: Point | null; // for the distance under each pin
+  onTap?: (point: Point) => void; // set while making a mission: tap drops a pin
   hint?: string;
-  // Move the map here when it changes (e.g. after picking an address).
-  focus?: { lat: number; lng: number } | null;
+  focus?: Point | null; // move the map here when it changes
+  spotlight?: string | null; // pin id to fly to and open (a new quest)
 };
 
-const DEFAULT_CENTER: L.LatLngTuple = [45.5017, -73.5673]; // Montreal
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const DEFAULT_CENTER: [number, number] = [-73.5673, 45.5017]; // Montreal
 
-export function MissionMap({ pins, blips, onTap, hint, focus }: Props) {
+function distanceLabel(a: Point, b: Point) {
+  const rad = Math.PI / 180;
+  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
+  const y = (b.lat - a.lat) * rad;
+  const m = Math.sqrt(x * x + y * y) * 6_371_000;
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`;
+}
+
+type Slot = { marker: maplibregl.Marker; el: HTMLDivElement };
+
+export function MissionMap({ pins, blips, me, onTap, hint, focus, spotlight }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const pinLayer = useRef(L.layerGroup());
-  const blipLayer = useRef(L.layerGroup());
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const pinSlots = useRef(new Map<string, Slot>());
+  const blipSlots = useRef(new Map<string, Slot>());
+  const card = useRef<Slot | null>(null);
   const fitted = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [, redraw] = useState(0);
   const tapRef = useRef(onTap);
   tapRef.current = onTap;
 
   // Create the map once.
   useEffect(() => {
     if (!boxRef.current) return;
-    const map = L.map(boxRef.current, { zoomControl: false }).setView(DEFAULT_CENTER, 12);
-    // Standard OpenStreetMap tiles, recoloured to a night look in CSS.
-    // shortcut: OSM's public tile server is fair-use only; fine for a couple, switch provider if the app grows.
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
-    pinLayer.current.addTo(map);
-    blipLayer.current.addTo(map);
-    map.on("click", (e: L.LeafletMouseEvent) => tapRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    const map = new maplibregl.Map({
+      container: boxRef.current,
+      style: MAP_STYLE_URL,
+      center: DEFAULT_CENTER,
+      zoom: 12,
+      attributionControl: { compact: true },
+      pitchWithRotate: false,
+      dragRotate: false,
+    });
+    map.on("load", () => {
+      applyGtaColors(map);
+      setReady(true);
+    });
+    map.on("click", (e) => {
+      if (tapRef.current) tapRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+      else setSelected(null);
+    });
+    const cardEl = document.createElement("div");
+    card.current = { el: cardEl, marker: new maplibregl.Marker({ element: cardEl, anchor: "left", offset: [36, -26] }) };
     mapRef.current = map;
-    const ro = new ResizeObserver(() => map.invalidateSize());
-    ro.observe(boxRef.current);
     return () => {
-      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };
   }, []);
 
-  // Mission pins.
-  useEffect(() => {
-    const layer = pinLayer.current;
-    layer.clearLayers();
-    pins.forEach((p) => {
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="${styles.pin} ${styles[p.tone]}"><span>${p.number}</span></div>`,
-        iconSize: [30, 40],
-        iconAnchor: [15, 40],
-      });
-      L.marker([p.lat, p.lng], { icon }).bindTooltip(esc(p.label), { direction: "top", offset: [0, -38] }).addTo(layer);
-    });
+  // Keep one map marker per pin / blip; React draws into each marker's element.
+  const sync = <T extends { id: string; lat: number; lng: number }>(slots: Map<string, Slot>, items: T[], onClick?: (id: string) => void) => {
     const map = mapRef.current;
-    if (map && !fitted.current && pins.length > 0) {
-      fitted.current = true;
-      map.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 15 });
-    }
-  }, [pins]);
-
-  // Live crew blips.
-  useEffect(() => {
-    const layer = blipLayer.current;
-    layer.clearLayers();
-    blips.forEach((b) => {
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="${styles.blip} ${b.isMe ? styles.me : ""}"><i></i><b>${esc(b.isMe ? "You" : b.name)}</b></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
-      });
-      L.marker([b.lat, b.lng], { icon, zIndexOffset: 1000 }).addTo(layer);
+    if (!map) return;
+    const ids = new Set(items.map((i) => i.id));
+    slots.forEach((slot, id) => {
+      if (!ids.has(id)) {
+        slot.marker.remove();
+        slots.delete(id);
+      }
     });
-  }, [blips]);
+    items.forEach((item) => {
+      let slot = slots.get(item.id);
+      if (!slot) {
+        const el = document.createElement("div");
+        if (onClick)
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            onClick(item.id);
+          });
+        slot = { el, marker: new maplibregl.Marker({ element: el, anchor: onClick ? "bottom" : "center" }) };
+        slot.marker.setLngLat([item.lng, item.lat]).addTo(map);
+        slots.set(item.id, slot);
+      } else slot.marker.setLngLat([item.lng, item.lat]);
+    });
+  };
 
   useEffect(() => {
-    if (focus && mapRef.current) mapRef.current.setView([focus.lat, focus.lng], Math.max(mapRef.current.getZoom(), 15));
+    if (!ready) return;
+    sync(pinSlots.current, pins, setSelected);
+    sync(blipSlots.current, blips);
+    redraw((n) => n + 1);
+    if (!fitted.current && pins.length > 0) {
+      fitted.current = true;
+      const bounds = pins.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds());
+      mapRef.current!.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 0 });
+    }
+  }, [ready, pins, blips]);
+
+  // Show the quest card next to the selected pin.
+  const selectedPin = pins.find((p) => p.id === selected) ?? null;
+  useEffect(() => {
+    const c = card.current;
+    if (!c || !mapRef.current) return;
+    if (selectedPin) c.marker.setLngLat([selectedPin.lng, selectedPin.lat]).addTo(mapRef.current);
+    else c.marker.remove();
+  }, [selectedPin, ready]);
+
+  useEffect(() => {
+    if (focus && mapRef.current) mapRef.current.flyTo({ center: [focus.lng, focus.lat], zoom: Math.max(mapRef.current.getZoom(), 15) });
   }, [focus]);
+
+  // A new quest arrived: fly there and pop its card, like the game.
+  useEffect(() => {
+    const p = pins.find((x) => x.id === spotlight);
+    if (!ready || !p || !mapRef.current) return;
+    setSelected(p.id);
+    // Keep the pin left of centre so the card fits on the right.
+    mapRef.current.flyTo({ center: [p.lng, p.lat], zoom: 15, offset: [-90, 20] });
+  }, [spotlight, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = () =>
     navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => mapRef.current?.setView([coords.latitude, coords.longitude], 15),
+      ({ coords }) => mapRef.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 15 }),
       () => undefined,
     );
 
@@ -103,6 +161,31 @@ export function MissionMap({ pins, blips, onTap, hint, focus }: Props) {
       <button type="button" className={styles.locate} onClick={locate} aria-label="Center map on me">
         <LocateFixed size={20} />
       </button>
+
+      {pins.map((p) => {
+        const slot = pinSlots.current.get(p.id);
+        return slot
+          ? createPortal(
+              <MapPinIcon type={p.type} draft={p.draft} active={p.id === selected} distance={me ? distanceLabel(me, p) : null} />,
+              slot.el,
+              p.id,
+            )
+          : null;
+      })}
+      {blips.map((b) => {
+        const slot = blipSlots.current.get(b.id);
+        return slot
+          ? createPortal(
+              <div className={`${styles.blip} ${b.isMe ? styles.me : ""}`}>
+                <i />
+                <b>{b.isMe ? "You" : b.name}</b>
+              </div>,
+              slot.el,
+              b.id,
+            )
+          : null;
+      })}
+      {selectedPin && card.current && createPortal(<QuestCard pin={selectedPin} onClose={() => setSelected(null)} />, card.current.el)}
     </div>
   );
 }
