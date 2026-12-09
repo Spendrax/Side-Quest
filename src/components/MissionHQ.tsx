@@ -3,6 +3,7 @@ import { Bell, BellOff, LogOut, Radio } from "lucide-react";
 import { MissionMap, type MapBlip, type MapPin } from "./MissionMap";
 import { MissionList } from "./MissionList";
 import { MissionForm } from "./MissionForm";
+import { InstallButton } from "./InstallButton";
 import { useMissions } from "../hooks/useMissions";
 import { useMissionDraft } from "../hooks/useMissionDraft";
 import { useCrewBlips } from "../hooks/useCrewBlips";
@@ -194,6 +195,7 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
             Your crew is just you. Send this code to your partner so they can join: <b>{crew.invite_code}</b>
           </p>
         )}
+        {view === "list" && <InstallButton />}
         {!push.enabled && view === "list" && (
           <button type="button" className={styles.alertNudge} onClick={togglePush}>
             <Bell size={16} /> Turn on mission alerts so new missions ping this phone.
