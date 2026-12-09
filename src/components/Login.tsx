@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { InstallButton } from "./InstallButton";
 import styles from "./Login.module.css";
 
 type Mode = "login" | "register" | "forgot";
@@ -36,6 +37,7 @@ export function Login() {
   return (
     <main className={styles.page}>
       <p className={styles.brand}>Side Quest</p>
+      <InstallButton />
       <h1 className="title">{mode === "register" ? "New player" : mode === "forgot" ? "Reset password" : "Welcome back"}</h1>
 
       {mode !== "forgot" && (

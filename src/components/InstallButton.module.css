@@ -1,0 +1,3 @@
+.wrap { margin-bottom: 24px; }
+.steps { margin: 12px 0 0; padding: 12px 12px 12px 32px; border: 1px dashed var(--pink-deep); display: grid; gap: 6px; }
+.steps svg { vertical-align: -3px; color: var(--pink); }
