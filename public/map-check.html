@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<style>html,body,#m{margin:0;height:100%}</style></head><body><div id="m"></div>
+<script>
+
+// Free vector map (OpenFreeMap, OpenStreetMap data, no key) recoloured like the GTA phone map:
+// grey-blue city, blue-grey blocks, cream roads, blue water, green parks, few labels.
+const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
+const C = {
+  land: "#c8cede",
+  block: "#a7b1cd",
+  road: "#f2eedd",
+  roadCasing: "#b7bfd6",
+  highway: "#efe3b8",
+  water: "#4a9bd1",
+  park: "#93c483",
+  label: "#2b2f52",
+  labelHalo: "#e8ebf3",
+};
+
+const PARKS = /park|grass|wood|forest|garden|pitch|golf|cemetery|meadow|scrub/;
+
+function applyGtaColors(map) {
+  for (const layer of map.getStyle().layers) {
+    const id = layer.id;
+    const src = (layer["source-layer"] || "");
+    const hide = () => map.setLayoutProperty(id, "visibility", "none");
+
+    if (layer.type === "background") map.setPaintProperty(id, "background-color", C.land);
+    else if (layer.type === "fill-extrusion") hide(); // flat map, no 3D buildings
+    else if (layer.type === "fill") {
+      if (map.getPaintProperty(id, "fill-pattern")) hide(); // textured fills (wetland, rock…)
+      else if (src === "water") map.setPaintProperty(id, "fill-color", C.water);
+      else if (src === "building") map.setPaintProperty(id, "fill-color", C.block);
+      else if (src === "park" || PARKS.test(id)) map.setPaintProperty(id, "fill-color", C.park);
+      else map.setPaintProperty(id, "fill-color", C.land);
+    } else if (layer.type === "line") {
+      if (src === "waterway") map.setPaintProperty(id, "line-color", C.water);
+      else if (src === "transportation") {
+        const color = id.includes("casing") ? C.roadCasing : /motorway|trunk|primary/.test(id) ? C.highway : C.road;
+        map.setPaintProperty(id, "line-color", color);
+      } else if (src !== "boundary") hide();
+    } else if (layer.type === "symbol") {
+      // Keep street and neighbourhood names, drop shop/POI icons.
+      if (src === "poi" || src === "aerodrome_label" || src === "mountain_peak") hide();
+      else {
+        map.setPaintProperty(id, "text-color", C.label);
+        map.setPaintProperty(id, "text-halo-color", C.labelHalo);
+      }
+    }
+  }
+}
+
+const map=new maplibregl.Map({container:"m",style:MAP_STYLE_URL,center:[-73.6,45.523],zoom:15});
+map.on("load",()=>{applyGtaColors(map);document.title="ready"});
+map.on("error",e=>{document.title="error "+e.error?.message});
+</script></body></html>
