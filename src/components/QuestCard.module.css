@@ -16,7 +16,7 @@
 
 /* Card */
 .card {
-  position: relative; width: min(300px, calc(100vw - 120px)); padding: 12px 14px 14px;
+  position: relative; width: min(270px, calc(100vw - 160px)); padding: 12px 14px 14px;
   background: rgba(31, 34, 66, .95); border-top: 4px solid var(--pink); color: #eef0f8;
   box-shadow: 0 10px 24px rgba(0, 0, 0, .35); cursor: pointer; animation: pop .25s ease-out;
 }

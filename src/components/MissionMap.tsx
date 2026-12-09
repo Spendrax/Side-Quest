@@ -145,7 +145,7 @@ export function MissionMap({ pins, blips, me, onTap, hint, focus, spotlight }: P
     if (!ready || !p || !mapRef.current) return;
     setSelected(p.id);
     // Keep the pin left of centre so the card fits on the right.
-    mapRef.current.flyTo({ center: [p.lng, p.lat], zoom: 15, offset: [-90, 20] });
+    mapRef.current.flyTo({ center: [p.lng, p.lat], zoom: 15, offset: [-130, 30] });
   }, [spotlight, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = () =>
