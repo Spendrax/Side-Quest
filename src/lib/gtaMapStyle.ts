@@ -25,15 +25,26 @@ export function applyGtaColors(map: MapLibreMap) {
     const hide = () => map.setLayoutProperty(id, "visibility", "none");
 
     if (layer.type === "background") map.setPaintProperty(id, "background-color", C.land);
-    else if (layer.type === "fill-extrusion") hide(); // flat map, no 3D buildings
+    else if (layer.type === "raster") hide();
+    else if (layer.type === "fill-extrusion") {
+      // Close-up buildings: keep them, but flat blue-grey blocks like the game.
+      map.setPaintProperty(id, "fill-extrusion-color", C.block);
+      map.setPaintProperty(id, "fill-extrusion-height", 0);
+      map.setPaintProperty(id, "fill-extrusion-base", 0);
+      map.setPaintProperty(id, "fill-extrusion-opacity", 1);
+    }
     else if (layer.type === "fill") {
       if (map.getPaintProperty(id, "fill-pattern")) hide(); // textured fills (wetland, rock…)
       else if (src === "water") map.setPaintProperty(id, "fill-color", C.water);
       else if (src === "building") map.setPaintProperty(id, "fill-color", C.block);
-      else if (src === "park" || PARKS.test(id)) map.setPaintProperty(id, "fill-color", C.park);
+      else if (src === "park" || PARKS.test(id)) {
+        map.setPaintProperty(id, "fill-color", C.park);
+        map.setPaintProperty(id, "fill-opacity", 1);
+      }
       else map.setPaintProperty(id, "fill-color", C.land);
     } else if (layer.type === "line") {
       if (src === "waterway") map.setPaintProperty(id, "line-color", C.water);
+      else if (src === "transportation" && /rail/.test(id)) hide();
       else if (src === "transportation") {
         const color = id.includes("casing") ? C.roadCasing : /motorway|trunk|primary/.test(id) ? C.highway : C.road;
         map.setPaintProperty(id, "line-color", color);
