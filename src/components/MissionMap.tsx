@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as maplibregl from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { LocateFixed } from "lucide-react";
 import { MAP_STYLE_URL, applyGtaColors } from "../lib/gtaMapStyle";
 import type { ObjectiveType } from "../lib/types";
@@ -32,6 +33,9 @@ type Props = {
   focus?: Point | null; // move the map here when it changes
   spotlight?: string | null; // pin id to fly to and open (a new quest)
 };
+
+// The bundler doesn't copy MapLibre's worker on its own: ship it as a file and point MapLibre at it.
+maplibregl.setWorkerUrl(workerUrl);
 
 const DEFAULT_CENTER: [number, number] = [-73.5673, 45.5017]; // Montreal
 
