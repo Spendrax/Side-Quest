@@ -1,0 +1,31 @@
+.skeleton { height: 140px; margin-top: 16px; background: var(--field); animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .5; } }
+.empty { margin-top: 16px; padding: 24px; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+.section { margin: 24px 0 12px; font: 700 1rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.card { margin-top: 12px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--pink); }
+.passed { border-left-color: var(--muted); opacity: .8; }
+.cardHead { display: flex; justify-content: space-between; gap: 12px; }
+.cardTitle { margin: 0; font: 800 1.5rem/1.1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.meta { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
+.stamp {
+  align-self: flex-start; padding: 2px 8px; border: 2px solid var(--green); color: var(--green); transform: rotate(-4deg);
+  font: 800 .9rem var(--display); letter-spacing: .1em; text-transform: uppercase;
+}
+.objectives { list-style: none; margin: 12px 0; padding: 0; }
+.objective { display: flex; gap: 12px; padding: 8px 0; }
+.check {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  background: var(--field); border: 1px solid var(--line); color: var(--pink); font: 800 1rem var(--display);
+}
+.done .check { background: var(--green); border-color: var(--green); color: #10241a; }
+.objBody { flex: 1; }
+.objTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
+.done .objText { text-decoration: line-through; color: var(--muted); }
+.typeIcon { color: var(--muted); }
+.details { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+.place {
+  display: inline-flex; gap: 4px; align-items: flex-start; margin-top: 4px; padding: 0; background: none; border: 0;
+  color: var(--blue); font-size: .9rem; text-align: left; cursor: pointer;
+}
+.place:disabled { color: var(--muted); cursor: default; }
+.actions { display: flex; justify-content: space-between; gap: 8px; }

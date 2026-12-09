@@ -1,0 +1,28 @@
+.form { padding-bottom: 96px; }
+.back {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--pink); font: 700 1.1rem var(--display); letter-spacing: .1em; text-transform: uppercase;
+}
+.row { display: flex; gap: 12px; }
+.field { display: block; flex: 1; margin-bottom: 16px; }
+.objective { margin: 0 0 8px; padding: 16px 0 0; border: 0; border-top: 1px dashed var(--line); }
+.active { border-top-color: var(--pink-deep); }
+.objHead {
+  display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 0;
+  font: 700 .9rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--pink);
+}
+.remove { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; }
+.types { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.rewards { display: flex; gap: 6px; }
+.chip { height: 44px; display: grid; place-items: center; background: var(--field); border: 1px solid var(--line); color: var(--label); cursor: pointer; }
+.reward { padding: 0 16px; }
+.on { background: var(--pink); border-color: var(--pink); color: var(--bg); }
+.on span { color: var(--bg) !important; }
+.pinNote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--pink); font-size: .9rem; }
+.clearPin { padding: 4px 0; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.hint { margin: 8px 0 0; font-size: .9rem; color: var(--muted); }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 600; background: var(--bg); border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.send { display: flex; width: 100%; max-width: 608px; min-height: 50px; margin: 0 auto; font-size: 1.3rem; }

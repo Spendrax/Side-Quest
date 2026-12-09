@@ -1,0 +1,26 @@
+.screen { min-height: 100dvh; }
+.mapArea { position: sticky; top: 0; z-index: 1; height: 42dvh; min-height: 240px; }
+.panel { position: relative; z-index: 2; max-width: 640px; margin: 0 auto; padding: 0 16px 32px; background: var(--bg); }
+.userBar { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.avatar {
+  flex: none; width: 40px; height: 40px; display: grid; place-items: center;
+  background: var(--pink); color: var(--bg); font: 800 1.3rem var(--display);
+}
+.who { flex: 1; }
+.name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font-size: .85rem; color: var(--muted); }
+.tag {
+  margin-left: 4px; padding: 0 6px; border: 1px solid var(--pink-deep); background: var(--pink-dark); color: var(--pink);
+  font: 700 .8rem var(--display); letter-spacing: .12em;
+}
+.iconBtn {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer;
+  background: var(--field); border: 1px solid var(--line); color: var(--muted);
+}
+.on { background: var(--pink); border-color: var(--pink); color: var(--bg); }
+.invite { margin: 12px 0 0; padding: 12px; border: 1px dashed var(--pink-deep); font-size: .95rem; }
+.invite b { color: var(--pink); font: 800 1.2rem var(--display); letter-spacing: .2em; }
+.alertNudge {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px;
+  background: var(--field); border: 1px solid var(--line); color: var(--ink); font-size: .9rem; text-align: left; cursor: pointer;
+}

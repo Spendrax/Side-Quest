@@ -1,0 +1,57 @@
+/* Side Quest look: a game mission screen. Navy ground, one hot pink accent,
+   condensed uppercase titles (Barlow Condensed), quiet body text (Barlow). */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap");
+
+:root {
+  color-scheme: dark;
+  --bg: #1b1d36;
+  --field: #262944;
+  --card: #222541;
+  --line: #3a3e5e;
+  --ink: #eef0f8;
+  --muted: #8f93b3;
+  --label: #c9cce0;
+  --pink: #f48fc0;
+  --pink-deep: #9b4d78;
+  --pink-dark: #3a2340;
+  --blue: #7cb6ff;
+  --green: #5fd39a;
+  --red: #ff6b7a;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 16px/1.5 Barlow, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Shared controls */
+.input {
+  display: block; width: 100%; min-height: 44px; padding: 10px 12px;
+  background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 0;
+  font: 16px Barlow, sans-serif;
+}
+.input::placeholder { color: var(--muted); }
+.input[aria-invalid="true"] { border-color: var(--pink); }
+textarea.input { resize: vertical; }
+.input:focus, button:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 0; cursor: pointer;
+  font: 800 1.1rem var(--display); letter-spacing: .08em; text-transform: uppercase;
+  background: var(--pink); color: var(--bg);
+}
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-outline { background: none; border-color: var(--pink-deep); color: var(--pink); }
+.btn-ghost { background: none; color: var(--muted); }
+.btn-soft { background: var(--pink-deep); color: #fde6f2; }
+.btn-danger { background: var(--red); color: #2a0b10; }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: .95rem; }
+.btn-wide { width: 100%; min-height: 48px; }
+
+.eyebrow { margin: 12px 0 0; font: 700 .95rem var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.title { margin: 0 0 16px; font: 800 clamp(2.25rem, 10vw, 3rem)/1.05 var(--display); text-transform: uppercase; }
+.label { display: block; margin-bottom: 8px; font: 700 .95rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--label); }
+.label small { margin-left: 8px; font-size: .85rem; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.error { color: var(--red); }

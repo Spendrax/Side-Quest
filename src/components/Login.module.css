@@ -1,0 +1,11 @@
+.page { max-width: 440px; margin: 0 auto; padding: 48px 16px; }
+.brand { margin: 0; font: 700 .95rem var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--pink); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 24px; border: 1px solid var(--line); }
+.tabs button {
+  min-height: 44px; background: var(--field); border: 0; color: var(--muted); cursor: pointer;
+  font: 700 1rem var(--display); letter-spacing: .1em; text-transform: uppercase;
+}
+.tabs .on { background: var(--pink); color: var(--bg); }
+.form { display: grid; gap: 16px; }
+.note { color: var(--green); }
+.link { margin-top: 16px; padding: 8px 0; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
