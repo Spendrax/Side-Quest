@@ -1,7 +1,7 @@
 export type ObjectiveType = "money" | "chore" | "drive" | "outfit" | "food" | "love" | "gift" | "home" | "travel";
 
-export type Profile = { id: string; display_name: string; crew_id: number | null };
-export type Crew = { id: number; invite_code: string; members: { id: string; display_name: string }[] };
+export type Profile = { id: string; display_name: string; crew_id: number | null; avatar_url: string | null };
+export type Crew = { id: number; invite_code: string; members: { id: string; display_name: string; avatar_url: string | null }[] };
 
 export type Objective = {
   id: number;

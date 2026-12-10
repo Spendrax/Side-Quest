@@ -3,6 +3,7 @@ import { objectiveTypes } from "../lib/objectiveTypes";
 import { directionsUrl } from "../lib/navigate";
 import { countdown } from "../lib/countdown";
 import { useNow } from "../hooks/useNow";
+import { Avatar } from "./Avatar";
 import type { ObjectiveType } from "../lib/types";
 import type { MapPin } from "./MissionMap";
 import styles from "./QuestCard.module.css";
@@ -46,7 +47,13 @@ export function QuestCard({ pin, onClose }: { pin: MapPin; onClose: () => void }
     >
       {travel ? <span className={`${styles.tag} ${styles.travelTag}`}>Travel</span> : pin.isNew && <span className={styles.tag}>New quest</span>}
       <div className={styles.head}>
-        <span className={styles.initial}>{travel ? <Plane size={18} /> : pin.fromName.slice(0, 1).toUpperCase()}</span>
+        {travel ? (
+          <span className={styles.initial}>
+            <Plane size={18} />
+          </span>
+        ) : (
+          <Avatar className={styles.initial} name={pin.fromName} url={pin.fromAvatar} />
+        )}
         <h3 className={styles.title}>{pin.title}</h3>
       </div>
       <p className={styles.reward}>

@@ -6,6 +6,7 @@ import { MissionForm } from "./MissionForm";
 import { InstallButton } from "./InstallButton";
 import { MissionPassed } from "./MissionPassed";
 import { RewardsShop } from "./RewardsShop";
+import { Avatar } from "./Avatar";
 import { useMissions } from "../hooks/useMissions";
 import { useMissionDraft } from "../hooks/useMissionDraft";
 import { useCrewBlips } from "../hooks/useCrewBlips";
@@ -17,6 +18,7 @@ import { notifyCrew } from "../lib/notify";
 import { toast } from "../lib/toast";
 import { markSeen, readSeen } from "../lib/seenMissions";
 import { distanceLabel } from "../lib/distance";
+import { uploadAvatar } from "../lib/avatar";
 import type { Crew, Profile, Reward } from "../lib/types";
 import styles from "./MissionHQ.module.css";
 
@@ -37,6 +39,21 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
   const shop = useRewards(crew.id);
 
   const names = useMemo(() => Object.fromEntries(crew.members.map((m) => [m.id, m.display_name])), [crew.members]);
+  const avatars = useMemo(() => Object.fromEntries(crew.members.map((m) => [m.id, m.avatar_url])), [crew.members]);
+  const myAvatar = avatars[me.id] ?? null;
+  const [uploading, setUploading] = useState(false);
+  const changePicture = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      await uploadAvatar(me.id, file);
+      toast("Picture updated");
+    } catch (e) {
+      toast.error("Couldn't change the picture", (e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => {
     if (location.error) toast.error(location.error);
@@ -90,6 +107,7 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
                   details: o.details || null,
                   place: o.place_label || null,
                   fromName: me.display_name,
+                  fromAvatar: myAvatar,
                   isNew: false,
                   draft: true,
                 },
@@ -115,6 +133,7 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
           details: o.details,
           place: o.place_label,
           fromName: names[m.created_by] ?? "Your crew",
+          fromAvatar: avatars[m.created_by],
           isNew: newIds.has(m.id),
           dueAt: m.due_at,
           acceptedBy: m.accepted_by ? (m.accepted_by === me.id ? "You" : names[m.accepted_by] ?? "Crew") : null,
@@ -123,15 +142,15 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
       });
       return acc;
     }, []);
-  }, [view, draft.objectives, missions, names, me.id, me.display_name, newIds, crewBlips, location.me]);
+  }, [view, draft.objectives, missions, names, avatars, myAvatar, me.id, me.display_name, newIds, crewBlips, location.me]);
 
   const blips = useMemo<MapBlip[]>(() => {
     const others = crewBlips.reduce<MapBlip[]>(
-      (acc, b) => (b.user_id === me.id ? acc : [...acc, { id: b.user_id, name: names[b.user_id] ?? "Crew", lat: b.lat, lng: b.lng, isMe: false }]),
+      (acc, b) => (b.user_id === me.id ? acc : [...acc, { id: b.user_id, name: names[b.user_id] ?? "Crew", avatar: avatars[b.user_id], lat: b.lat, lng: b.lng, isMe: false }]),
       [],
     );
-    return location.me ? [...others, { id: me.id, name: me.display_name, ...location.me, isMe: true }] : others;
-  }, [crewBlips, location.me, me, names]);
+    return location.me ? [...others, { id: me.id, name: me.display_name, avatar: myAvatar, ...location.me, isMe: true }] : others;
+  }, [crewBlips, location.me, me, names, avatars, myAvatar]);
 
   const sendMission = async () => {
     setSending(true);
@@ -210,7 +229,10 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
 
       <main className={styles.panel}>
         <div className={styles.userBar}>
-          <div className={styles.avatar}>{me.display_name.slice(0, 1).toUpperCase()}</div>
+          <label className={styles.avatarPick} aria-label="Change my picture" title="Change my picture">
+            <Avatar className={`${styles.avatar} ${uploading ? styles.busy : ""}`} name={me.display_name} url={myAvatar} />
+            <input type="file" accept="image/*" hidden onChange={(e) => void changePicture(e.target.files?.[0])} />
+          </label>
           <div className={styles.who}>
             <div className={styles.name}>{me.display_name}</div>
             <div className={styles.sub}>

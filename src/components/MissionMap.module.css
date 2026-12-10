@@ -22,3 +22,6 @@
   font: 800 .9rem var(--display); letter-spacing: .04em; text-transform: uppercase;
 }
 @keyframes pulse { to { box-shadow: 0 0 0 14px rgba(43, 47, 82, 0); } }
+.blip i img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.blip:has(img) { width: 30px; height: 30px; }
+.blip:has(img) b { left: 34px; top: 4px; }

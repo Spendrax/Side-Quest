@@ -19,6 +19,7 @@ export type MapPin = {
   details: string | null;
   place: string | null;
   fromName: string;
+  fromAvatar?: string | null;
   isNew: boolean;
   draft?: boolean;
   dueAt?: string | null;
@@ -26,7 +27,7 @@ export type MapPin = {
   acceptedBy?: string | null;
   acceptedDistance?: string | null;
 };
-export type MapBlip = { id: string; name: string; lat: number; lng: number; isMe: boolean };
+export type MapBlip = { id: string; name: string; avatar?: string | null; lat: number; lng: number; isMe: boolean };
 type Point = { lat: number; lng: number };
 
 type Props = {
@@ -127,14 +128,24 @@ export function MissionMap({ pins, blips, me, onTap, hint, focus, spotlight }: P
     }
   }, [ready, pins, blips]);
 
-  // Show the quest card next to the selected pin.
+  // Show the quest card next to the selected pin. Only re-place it when the pin really moves:
+  // pins are rebuilt on every GPS update, and re-adding the card replayed its pop-in (the flashing).
   const selectedPin = pins.find((p) => p.id === selected) ?? null;
+  const cardOnMap = useRef(false);
   useEffect(() => {
     const c = card.current;
     if (!c || !mapRef.current) return;
-    if (selectedPin) c.marker.setLngLat([selectedPin.lng, selectedPin.lat]).addTo(mapRef.current);
-    else c.marker.remove();
-  }, [selectedPin, ready]);
+    if (!selectedPin) {
+      c.marker.remove();
+      cardOnMap.current = false;
+      return;
+    }
+    c.marker.setLngLat([selectedPin.lng, selectedPin.lat]);
+    if (!cardOnMap.current) {
+      c.marker.addTo(mapRef.current);
+      cardOnMap.current = true;
+    }
+  }, [selectedPin?.id, selectedPin?.lat, selectedPin?.lng, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (focus && mapRef.current) mapRef.current.flyTo({ center: [focus.lng, focus.lat], zoom: Math.max(mapRef.current.getZoom(), 15) });
@@ -178,7 +189,7 @@ export function MissionMap({ pins, blips, me, onTap, hint, focus, spotlight }: P
         return slot
           ? createPortal(
               <div className={`${styles.blip} ${b.isMe ? styles.me : ""}`}>
-                <i />
+                <i>{b.avatar && <img src={b.avatar} alt="" />}</i>
                 <b>{b.isMe ? "You" : b.name}</b>
               </div>,
               slot.el,

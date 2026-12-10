@@ -28,3 +28,10 @@
   flex: none; height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; cursor: pointer;
   background: var(--pink-dark); border: 1px solid var(--pink-deep); color: var(--pink); font: 800 1.2rem var(--display);
 }
+.avatarPick { position: relative; flex: none; cursor: pointer; }
+.avatarPick::after {
+  content: "+"; position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; display: grid; place-items: center;
+  background: var(--bg); border: 1px solid var(--pink); color: var(--pink); font: 800 .8rem/1 var(--display);
+}
+img.avatar { object-fit: cover; }
+.busy { opacity: .5; }
