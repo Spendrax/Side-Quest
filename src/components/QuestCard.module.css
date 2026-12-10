@@ -21,7 +21,7 @@
   box-shadow: 0 10px 24px rgba(0, 0, 0, .35); cursor: pointer; animation: pop .25s ease-out;
 }
 @keyframes pop { from { opacity: 0; transform: translateX(-8px); } }
-.newTag {
+.tag {
   position: absolute; right: 12px; top: -4px; padding: 1px 8px; background: var(--pink); color: var(--bg);
   font: 800 .8rem var(--display); letter-spacing: .06em; text-transform: uppercase;
 }
@@ -37,4 +37,21 @@
 .place {
   display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, .15); color: #b9bdd6; font-size: .85rem;
+}
+
+/* Travel: blue pin and card accents */
+.travel .drop path { fill: #17407a; stroke: #2d63b0; }
+.travel .icon { color: #9fd0ff; }
+.travelCard { border-top-color: var(--blue); }
+.travelCard .initial { background: var(--blue); }
+.travelTag { background: var(--blue) !important; }
+
+/* Deadline, "on my way", Navigate */
+.due { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: #ffd27a; font: 700 .95rem var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.late { color: var(--red); }
+.accepted { margin: 6px 0 0; color: var(--green); font-size: .9rem; }
+.navigate {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 10px;
+  background: var(--pink); color: var(--bg); text-decoration: none;
+  font: 800 .95rem var(--display); letter-spacing: .08em; text-transform: uppercase;
 }

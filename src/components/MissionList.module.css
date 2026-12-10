@@ -29,3 +29,18 @@
 }
 .place:disabled { color: var(--muted); cursor: default; }
 .actions { display: flex; justify-content: space-between; gap: 8px; }
+.actions > :last-child { margin-left: auto; }
+.travelTag {
+  align-self: flex-start; padding: 1px 8px; background: var(--blue); color: var(--bg);
+  font: 800 .8rem var(--display); letter-spacing: .06em; text-transform: uppercase;
+}
+.status { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 0; font: 700 .9rem var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.status span { display: inline-flex; align-items: center; gap: 4px; }
+.due { color: #ffd27a; }
+.late { color: var(--red); }
+.onWay { color: var(--green); }
+.placeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.go {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--pink-deep);
+  color: var(--pink); text-decoration: none; font: 800 .85rem var(--display); letter-spacing: .08em; text-transform: uppercase;
+}

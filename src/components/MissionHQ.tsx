@@ -1,24 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
-import { Bell, BellOff, LogOut, Radio } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bell, BellOff, Heart, LogOut, Radio } from "lucide-react";
 import { MissionMap, type MapBlip, type MapPin } from "./MissionMap";
 import { MissionList } from "./MissionList";
 import { MissionForm } from "./MissionForm";
 import { InstallButton } from "./InstallButton";
+import { MissionPassed } from "./MissionPassed";
+import { RewardsShop } from "./RewardsShop";
 import { useMissions } from "../hooks/useMissions";
 import { useMissionDraft } from "../hooks/useMissionDraft";
 import { useCrewBlips } from "../hooks/useCrewBlips";
 import { useLocationSharing } from "../hooks/useLocationSharing";
 import { usePush } from "../hooks/usePush";
+import { useRewards } from "../hooks/useRewards";
 import { supabase } from "../lib/supabase";
 import { notifyCrew } from "../lib/notify";
 import { toast } from "../lib/toast";
 import { markSeen, readSeen } from "../lib/seenMissions";
-import type { Crew, Profile } from "../lib/types";
+import { distanceLabel } from "../lib/distance";
+import type { Crew, Profile, Reward } from "../lib/types";
 import styles from "./MissionHQ.module.css";
 
 // The main screen: live map on top, quest log or new-mission form underneath.
 export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
-  const [view, setView] = useState<"list" | "new">("list");
+  const [view, setView] = useState<"list" | "new" | "rewards">("list");
+  const [banner, setBanner] = useState<{ name: string; hearts: number } | null>(null);
   const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null);
   const [sending, setSending] = useState(false);
   const [newIds, setNewIds] = useState<Set<number>>(() => new Set());
@@ -29,12 +34,27 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
   const crewBlips = useCrewBlips(crew.id);
   const location = useLocationSharing(me.id, crew.id);
   const push = usePush(me.id);
+  const shop = useRewards(crew.id);
 
   const names = useMemo(() => Object.fromEntries(crew.members.map((m) => [m.id, m.display_name])), [crew.members]);
 
   useEffect(() => {
     if (location.error) toast.error(location.error);
   }, [location.error]);
+
+  // A mission that just went from open to done (by either of you): MISSION PASSED banner.
+  // Also refresh the hearts, since finishing objectives earns them.
+  const lastStatus = useRef<Map<number, string> | null>(null);
+  const { reloadScores } = shop;
+  useEffect(() => {
+    if (!missions) return;
+    const before = lastStatus.current;
+    const justPassed = before ? missions.find((m) => m.status === "done" && before.get(m.id) === "open") : undefined;
+    if (justPassed) setBanner({ name: justPassed.name, hearts: justPassed.objectives.reduce((n, o) => n + o.reward, 0) });
+    lastStatus.current = new Map(missions.map((m) => [m.id, m.status]));
+    void reloadScores();
+  }, [missions, reloadScores]);
+  const closeBanner = useCallback(() => setBanner(null), []);
 
   // Missions from the crew that this phone hasn't seen yet: tag them NEW QUEST and fly to the first one.
   useEffect(() => {
@@ -78,8 +98,11 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
         [],
       );
     }
+    const blipOf = (userId: string) =>
+      userId === me.id ? location.me : (crewBlips.find((b) => b.user_id === userId) ?? null);
     return (missions ?? []).reduce<MapPin[]>((acc, m) => {
       if (m.status !== "open") return acc;
+      const runner = m.accepted_by ? blipOf(m.accepted_by) : null;
       m.objectives.forEach((o) => {
         if (o.lat === null || o.lng === null || o.done) return;
         acc.push({
@@ -93,11 +116,14 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
           place: o.place_label,
           fromName: names[m.created_by] ?? "Your crew",
           isNew: newIds.has(m.id),
+          dueAt: m.due_at,
+          acceptedBy: m.accepted_by ? (m.accepted_by === me.id ? "You" : names[m.accepted_by] ?? "Crew") : null,
+          acceptedDistance: runner ? distanceLabel(runner, { lat: o.lat, lng: o.lng }) : null,
         });
       });
       return acc;
     }, []);
-  }, [view, draft.objectives, missions, names, me.display_name, newIds]);
+  }, [view, draft.objectives, missions, names, me.id, me.display_name, newIds, crewBlips, location.me]);
 
   const blips = useMemo<MapBlip[]>(() => {
     const others = crewBlips.reduce<MapBlip[]>(
@@ -134,6 +160,30 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
     if (done) passed(missionId, name);
   };
 
+  const onAccept = async (missionId: number, accept: boolean, name: string) => {
+    const { error } = await supabase.rpc("accept_mission", { p_mission_id: missionId, p_accept: accept });
+    if (error) return toast.error(error.message);
+    if (accept) {
+      void notifyCrew("ON MY WAY", `${me.display_name} accepted "${name}"`, `accept-${missionId}`);
+      if (!location.sharing) toast("Mission accepted", "Turn on 📡 so they can see your blip coming.");
+    }
+  };
+
+  const addReward = async (name: string, cost: number) => {
+    const { error } = await supabase.from("rewards").insert({ crew_id: crew.id, name, cost, created_by: me.id });
+    if (error) toast.error(error.message);
+  };
+  const removeReward = async (rewardId: number) => {
+    const { error } = await supabase.from("rewards").delete().eq("id", rewardId);
+    if (error) toast.error(error.message);
+  };
+  const redeem = async (reward: Reward) => {
+    const { data, error } = await supabase.rpc("redeem_reward", { p_reward_id: reward.id });
+    if (error) return toast.error(error.message);
+    toast("Reward unlocked", `"${reward.name}" · ${data} ♥ left`);
+    void notifyCrew("REWARD REDEEMED", `${me.display_name} spent ${reward.cost} ♥ on "${reward.name}"`, `reward-${Date.now()}`);
+  };
+
   const onDelete = async (missionId: number) => {
     const { error } = await supabase.from("missions").delete().eq("id", missionId);
     if (error) toast.error(error.message);
@@ -167,6 +217,9 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
               Crew <span className={styles.tag}>{crew.invite_code}</span>
             </div>
           </div>
+          <button type="button" className={styles.score} onClick={() => setView("rewards")} aria-label="Your hearts and the rewards shop">
+            {shop.balance(me.id)} <Heart size={16} fill="currentColor" strokeWidth={0} />
+          </button>
           <button
             type="button"
             className={`${styles.iconBtn} ${location.sharing ? styles.on : ""}`}
@@ -202,7 +255,19 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
           </button>
         )}
 
-        {view === "list" ? (
+        {view === "rewards" ? (
+          <RewardsShop
+            crew={crew}
+            meId={me.id}
+            rewards={shop.rewards}
+            redemptions={shop.redemptions}
+            balance={shop.balance}
+            onAdd={addReward}
+            onRemove={removeReward}
+            onRedeem={redeem}
+            onBack={() => setView("list")}
+          />
+        ) : view === "list" ? (
           <MissionList
             missions={missions}
             names={names}
@@ -210,6 +275,7 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
             onNew={() => setView("new")}
             onToggle={onToggle}
             onSetStatus={onSetStatus}
+            onAccept={onAccept}
             onDelete={onDelete}
             onFocusPlace={setFocus}
           />
@@ -225,6 +291,7 @@ export function MissionHQ({ me, crew }: { me: Profile; crew: Crew }) {
         )}
         {error && <p className="error">{error}</p>}
       </main>
+      {banner && <MissionPassed name={banner.name} hearts={banner.hearts} onDone={closeBanner} />}
     </div>
   );
 }

@@ -1,0 +1,22 @@
+# Supabase pauses a free project after about a week with no activity.
+# This asks the database one tiny question every day so Side Quest never goes to sleep.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # every day, 9:17 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        env:
+          # Public project URL and publishable key (the same ones the app ships).
+          URL: https://fhefafsrixcogzpsoqva.supabase.co
+          KEY: sb_publishable_AprZ8r_BQRPaqhs83pEtVg_VOwQ-CYj
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/crews?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase answered $code"
+          test "$code" = "200"

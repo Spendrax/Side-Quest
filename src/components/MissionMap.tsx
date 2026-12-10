@@ -4,6 +4,7 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { LocateFixed } from "lucide-react";
 import { MAP_STYLE_URL, applyGtaColors } from "../lib/gtaMapStyle";
+import { distanceLabel } from "../lib/distance";
 import type { ObjectiveType } from "../lib/types";
 import { MapPinIcon, QuestCard } from "./QuestCard";
 import styles from "./MissionMap.module.css";
@@ -20,6 +21,10 @@ export type MapPin = {
   fromName: string;
   isNew: boolean;
   draft?: boolean;
+  dueAt?: string | null;
+  // "On my way": who accepted the mission and how far their blip is from this pin.
+  acceptedBy?: string | null;
+  acceptedDistance?: string | null;
 };
 export type MapBlip = { id: string; name: string; lat: number; lng: number; isMe: boolean };
 type Point = { lat: number; lng: number };
@@ -38,14 +43,6 @@ type Props = {
 maplibregl.setWorkerUrl(workerUrl);
 
 const DEFAULT_CENTER: [number, number] = [-73.5673, 45.5017]; // Montreal
-
-function distanceLabel(a: Point, b: Point) {
-  const rad = Math.PI / 180;
-  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  const y = (b.lat - a.lat) * rad;
-  const m = Math.sqrt(x * x + y * y) * 6_371_000;
-  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`;
-}
 
 type Slot = { marker: maplibregl.Marker; el: HTMLDivElement };
 

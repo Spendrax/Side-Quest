@@ -13,7 +13,7 @@ export function useMissions(crewId: number) {
     const weekAgo = new Date(Date.now() - WEEK_MS).toISOString();
     const { data, error } = await supabase
       .from("missions")
-      .select("id, name, for_name, status, created_at, completed_at, created_by, objectives(*)")
+      .select("id, name, for_name, status, created_at, completed_at, created_by, due_at, accepted_by, accepted_at, objectives(*)")
       .eq("crew_id", crewId)
       .or(`status.eq.open,completed_at.gt.${weekAgo}`)
       .order("created_at", { ascending: false })

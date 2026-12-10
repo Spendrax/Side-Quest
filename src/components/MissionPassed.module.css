@@ -1,0 +1,20 @@
+.overlay {
+  position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center;
+  background: rgba(10, 11, 24, .55); animation: fade .25s ease-out;
+}
+.band {
+  width: 100%; padding: 28px 16px; text-align: center;
+  background: linear-gradient(90deg, transparent, rgba(10, 11, 24, .92) 15%, rgba(10, 11, 24, .92) 85%, transparent);
+}
+.passed {
+  margin: 0; font: 800 clamp(2.6rem, 13vw, 4.5rem)/1 var(--display); text-transform: uppercase; letter-spacing: .02em;
+  color: #f6c945; text-shadow: 0 3px 0 #6b4a00, 0 0 24px rgba(246, 201, 69, .45);
+  animation: slam .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+.name { margin: 10px 0 0; font: 700 1.2rem var(--display); letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.respect {
+  display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0;
+  font: 800 1.3rem var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--pink);
+}
+@keyframes slam { from { transform: scale(1.8); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }

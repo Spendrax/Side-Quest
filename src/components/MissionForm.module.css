@@ -12,7 +12,7 @@
   font: 700 .9rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--pink);
 }
 .remove { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; }
-.types { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.types { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rewards { display: flex; gap: 6px; }
 .chip { height: 44px; display: grid; place-items: center; background: var(--field); border: 1px solid var(--line); color: var(--label); cursor: pointer; }
 .reward { padding: 0 16px; }

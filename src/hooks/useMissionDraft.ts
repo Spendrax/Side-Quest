@@ -28,6 +28,7 @@ const blank = (): DraftObjective => ({
 export function useMissionDraft() {
   const [name, setName] = useState("");
   const [forName, setForName] = useState("");
+  const [dueAt, setDueAt] = useState(""); // datetime-local value, local time; "" = no deadline
   const [objectives, setObjectives] = useState<DraftObjective[]>(() => [blank()]);
   const [active, setActive] = useState(0);
 
@@ -39,6 +40,8 @@ export function useMissionDraft() {
     setName,
     forName,
     setForName,
+    dueAt,
+    setDueAt,
     objectives,
     active,
     setActive,
@@ -57,6 +60,7 @@ export function useMissionDraft() {
     reset: () => {
       setName("");
       setForName("");
+      setDueAt("");
       setObjectives([blank()]);
       setActive(0);
     },
@@ -65,6 +69,7 @@ export function useMissionDraft() {
       p_name: name,
       p_for_name: forName,
       p_objectives: objectives.map(({ key: _key, ...o }) => o),
+      p_due_at: dueAt ? new Date(dueAt).toISOString() : null,
     }),
   };
 }

@@ -1,4 +1,4 @@
-export type ObjectiveType = "money" | "chore" | "drive" | "outfit" | "food" | "love" | "gift" | "home";
+export type ObjectiveType = "money" | "chore" | "drive" | "outfit" | "food" | "love" | "gift" | "home" | "travel";
 
 export type Profile = { id: string; display_name: string; crew_id: number | null };
 export type Crew = { id: number; invite_code: string; members: { id: string; display_name: string }[] };
@@ -15,6 +15,7 @@ export type Objective = {
   lat: number | null;
   lng: number | null;
   done: boolean;
+  done_by: string | null;
 };
 
 export type Mission = {
@@ -25,8 +26,15 @@ export type Mission = {
   created_at: string;
   completed_at: string | null;
   created_by: string;
+  due_at: string | null;
+  accepted_by: string | null;
+  accepted_at: string | null;
   objectives: Objective[];
 };
+
+export type Reward = { id: number; name: string; cost: number; created_by: string | null };
+export type Redemption = { id: number; reward_name: string; cost: number; user_id: string; created_at: string };
+export type Score = { user_id: string; earned: number; spent: number };
 
 export type Blip = { user_id: string; lat: number; lng: number; updated_at: string };
 export type Place = { label: string; lat: number; lng: number };

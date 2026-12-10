@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Check, MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Clock, MapPin, Navigation, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Hearts } from "./Hearts";
 import { objectiveTypes } from "../lib/objectiveTypes";
+import { directionsUrl } from "../lib/navigate";
+import { countdown } from "../lib/countdown";
+import { useNow } from "../hooks/useNow";
 import type { Mission } from "../lib/types";
 import styles from "./MissionList.module.css";
 
@@ -12,6 +15,7 @@ type Props = {
   onNew: () => void;
   onToggle: (objectiveId: number, done: boolean, missionName: string) => void;
   onSetStatus: (missionId: number, done: boolean, missionName: string) => void;
+  onAccept: (missionId: number, accept: boolean, missionName: string) => void;
   onDelete: (missionId: number) => void;
   onFocusPlace: (p: { lat: number; lng: number }) => void;
 };
@@ -24,13 +28,17 @@ const timeAgo = (iso: string) => {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 };
 
-export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatus, onDelete, onFocusPlace }: Props) {
+export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatus, onAccept, onDelete, onFocusPlace }: Props) {
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const now = useNow();
   const open = missions?.filter((m) => m.status === "open") ?? [];
   const done = missions?.filter((m) => m.status === "done") ?? [];
 
   const card = (m: Mission) => {
     const passed = m.status === "done";
+    const due = m.due_at && !passed ? countdown(m.due_at, now) : null;
+    const travel = m.objectives.some((o) => o.type === "travel");
+    const acceptedByMe = m.accepted_by === meId;
     return (
       <article key={m.id} className={`${styles.card} ${passed ? styles.passed : ""}`}>
         <header className={styles.cardHead}>
@@ -41,8 +49,20 @@ export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatu
               {m.for_name ? ` · for ${m.for_name}` : ""} · {timeAgo(m.created_at)}
             </p>
           </div>
-          {passed && <span className={styles.stamp}>Passed</span>}
+          {passed ? <span className={styles.stamp}>Passed</span> : travel && <span className={styles.travelTag}>Travel</span>}
         </header>
+        {(due || (m.accepted_by && !passed)) && (
+          <p className={styles.status}>
+            {due && (
+              <span className={due.late ? styles.late : styles.due}>
+                <Clock size={14} /> {due.text}
+              </span>
+            )}
+            {m.accepted_by && !passed && (
+              <span className={styles.onWay}>{acceptedByMe ? "You're on it" : `${names[m.accepted_by] ?? "Crew"} is on the way`}</span>
+            )}
+          </p>
+        )}
 
         <ol className={styles.objectives}>
           {m.objectives.map((o, i) => {
@@ -66,6 +86,7 @@ export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatu
                   </div>
                   {o.details && <p className={styles.details}>{o.details}</p>}
                   {o.place_label && (
+                    <span className={styles.placeRow}>
                     <button
                       type="button"
                       className={styles.place}
@@ -74,6 +95,12 @@ export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatu
                     >
                       <MapPin size={14} /> {o.place_label}
                     </button>
+                    {o.lat !== null && o.lng !== null && (
+                      <a className={styles.go} href={directionsUrl(o.lat, o.lng)} target="_blank" rel="noreferrer" aria-label={`Directions to ${o.place_label}`}>
+                        <Navigation size={14} /> Go
+                      </a>
+                    )}
+                    </span>
                   )}
                 </div>
               </li>
@@ -82,6 +109,11 @@ export function MissionList({ missions, names, meId, onNew, onToggle, onSetStatu
         </ol>
 
         <footer className={styles.actions}>
+          {!passed && (
+            <button className={`btn btn-sm ${m.accepted_by ? "btn-ghost" : "btn-outline"}`} onClick={() => onAccept(m.id, !acceptedByMe, m.name)} disabled={!!m.accepted_by && !acceptedByMe}>
+              {acceptedByMe ? "Drop it" : m.accepted_by ? "Taken" : "Accept"}
+            </button>
+          )}
           <button className={`btn btn-sm ${passed ? "btn-ghost" : "btn-soft"}`} onClick={() => onSetStatus(m.id, !passed, m.name)}>
             {passed ? <RotateCcw size={16} /> : <Check size={16} />} {passed ? "Reopen" : "Mission passed"}
           </button>

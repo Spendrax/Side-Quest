@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { metersBetween } from "../lib/distance";
 
 const STORAGE_KEY = "sidequest.sharing";
 const MIN_INTERVAL_MS = 15_000; // send at most every 15 s...
 const MIN_MOVE_M = 25; // ...and only after moving 25 m (or 2 min passed)
 const MAX_SILENCE_MS = 120_000;
-
-function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const rad = Math.PI / 180;
-  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  const y = (b.lat - a.lat) * rad;
-  return Math.sqrt(x * x + y * y) * 6_371_000;
-}
 
 // Shares this phone's GPS position with the crew while turned on.
 // shortcut: browsers only report location while the app is open on screen; background tracking needs a native app.

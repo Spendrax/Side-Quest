@@ -52,6 +52,13 @@ export function MissionForm({ draft, near, onFocusPlace, onBack, onSubmit, submi
         </label>
       </div>
 
+      <label className={styles.field}>
+        <span className="label">
+          Before <small>optional deadline</small>
+        </span>
+        <input className="input" type="datetime-local" value={draft.dueAt} onChange={(e) => draft.setDueAt(e.target.value)} />
+      </label>
+
       {draft.objectives.map((o, i) => {
         const isActive = i === draft.active;
         return (
